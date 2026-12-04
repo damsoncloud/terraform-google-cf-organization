@@ -9,7 +9,11 @@ variable "organization_id" {
 }
 
 variable "mode" {
-  description = "`dry_run` sets the restrictions and rules in the perimeter's dry-run configuration only, whose violations are recorded in the audit logs; `enforced` also enforces them."
+  description = <<-EOT
+  `dry_run` restricts the services in the perimeter's dry-run configuration only, whose violations are recorded in the audit logs;
+  `enforced` also restricts them in the enforced configuration.
+  Both configurations always hold the projects and rules.
+  EOT
   type        = string
 
   validation {
