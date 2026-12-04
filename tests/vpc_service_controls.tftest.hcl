@@ -220,3 +220,46 @@ run "duplicate_ingress_policy_title" {
 
   expect_failures = [var.ingress_policies]
 }
+
+run "deployers_workload_identity_federation" {
+  module {
+    source = "./modules/vpc-service-controls"
+  }
+
+  variables {
+    deployers_workload_identity_providers = [
+      "projects/222222222222/locations/global/workloadIdentityPools/cmn-cf-bootstrap-gh/providers/cmn-cf-bootstrap-gha",
+      "projects/222222222222/locations/global/workloadIdentityPools/cmn-cf-bootstrap-gh/providers/cmn-cf-bootstrap-other",
+    ]
+  }
+
+  assert {
+    condition = (
+      google_access_context_manager_service_perimeter_ingress_policy.rules["Deployers' Workload Identity Federation token exchange"].ingress_from[0].identity_type == "ANY_IDENTITY" &&
+      google_access_context_manager_service_perimeter_ingress_policy.rules["Deployers' Workload Identity Federation token exchange"].ingress_from[0].sources[0].access_level == "*" &&
+      google_access_context_manager_service_perimeter_ingress_policy.rules["Deployers' Workload Identity Federation token exchange"].ingress_to[0].resources == tolist(["projects/222222222222"]) &&
+      google_access_context_manager_service_perimeter_ingress_policy.rules["Deployers' Workload Identity Federation token exchange"].ingress_to[0].operations[0].service_name == "sts.googleapis.com" &&
+      google_access_context_manager_service_perimeter_ingress_policy.rules["Deployers' Workload Identity Federation impersonation"].ingress_from[0].identities == tolist([
+        "principalSet://iam.googleapis.com/projects/222222222222/locations/global/workloadIdentityPools/cmn-cf-bootstrap-gh/*",
+      ]) &&
+      google_access_context_manager_service_perimeter_ingress_policy.rules["Deployers' Workload Identity Federation impersonation"].ingress_to[0].resources == tolist(["projects/222222222222"]) &&
+      google_access_context_manager_service_perimeter_ingress_policy.rules["Deployers' Workload Identity Federation impersonation"].ingress_to[0].operations[0].service_name == "iamcredentials.googleapis.com" &&
+      keys(google_access_context_manager_service_perimeter_dry_run_ingress_policy.rules) == keys(google_access_context_manager_service_perimeter_ingress_policy.rules)
+    )
+    error_message = "The token exchange from any identity and the impersonation by the pool's principals must be allowed into the pool's project, once per pool, in both configurations."
+  }
+}
+
+run "invalid_deployers_workload_identity_provider" {
+  command = plan
+
+  module {
+    source = "./modules/vpc-service-controls"
+  }
+
+  variables {
+    deployers_workload_identity_providers = ["projects/cmn-cf-bootstrap-a1b2/locations/global/workloadIdentityPools/cmn-cf-bootstrap-gh"]
+  }
+
+  expect_failures = [var.deployers_workload_identity_providers]
+}

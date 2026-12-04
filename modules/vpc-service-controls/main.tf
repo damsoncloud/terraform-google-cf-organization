@@ -6,6 +6,9 @@ locals {
   restricted_services = distinct(concat(var.restricted_services, var.additional_restricted_services))
   enforced            = var.mode == "enforced"
 
+  deployers_workload_identity_pools    = distinct([for provider in var.deployers_workload_identity_providers : regex("^projects/[0-9]+/locations/global/workloadIdentityPools/[^/]+", provider)])
+  deployers_workload_identity_projects = distinct([for pool in local.deployers_workload_identity_pools : regex("^projects/[0-9]+", pool)])
+
   ingress_policies = { for policy in concat(
     length(var.deployers) == 0 ? [] : [{
       title                = "Deployers"
@@ -16,6 +19,27 @@ locals {
       resources            = ["*"]
       operations           = { "*" = [] }
     }],
+    # The token exchange of e.g. GitHub-hosted runners carries no identity; the pool's principals then impersonate the deployers
+    length(local.deployers_workload_identity_pools) == 0 ? [] : [
+      {
+        title                = "Deployers' Workload Identity Federation token exchange"
+        identities           = []
+        identity_type        = "ANY_IDENTITY"
+        source_access_levels = ["*"]
+        source_resources     = []
+        resources            = local.deployers_workload_identity_projects
+        operations           = { "sts.googleapis.com" = [] }
+      },
+      {
+        title                = "Deployers' Workload Identity Federation impersonation"
+        identities           = [for pool in local.deployers_workload_identity_pools : "principalSet://iam.googleapis.com/${pool}/*"]
+        identity_type        = null
+        source_access_levels = ["*"]
+        source_resources     = []
+        resources            = local.deployers_workload_identity_projects
+        operations           = { "iamcredentials.googleapis.com" = [] }
+      },
+    ],
     length(var.groups) == 0 ? [] : [{
       title                = "Foundations' groups"
       identities           = [for email in var.groups : "group:${email}"]
