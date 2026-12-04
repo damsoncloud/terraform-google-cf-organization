@@ -166,6 +166,22 @@ variable "deployers" {
   nullable    = false
 }
 
+variable "deployers_workload_identity_providers" {
+  description = <<-EOT
+  Names of the Workload Identity Federation providers the deployers authenticate with, e.g. the `github_workload_identity_provider` output of cf-bootstrap
+  (`projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`). The token exchange, which carries no identity, and the impersonation of the
+  deployers by the providers' pool principals are allowed into the pools' projects, which must be in `projects`, from any source.
+  EOT
+  type        = list(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for provider in var.deployers_workload_identity_providers : can(regex("^projects/[0-9]+/locations/global/workloadIdentityPools/[^/]+/providers/[^/]+$", provider))])
+    error_message = "Each provider must be `projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`, with the project number."
+  }
+}
+
 variable "groups" {
   description = <<-EOT
   Emails of the groups whose members access the perimeter's projects from outside it, from any source, e.g. the `perimeter_groups` output of cf-organization.
@@ -197,7 +213,7 @@ variable "access_levels" {
 
 variable "ingress_policies" {
   description = <<-EOT
-  Ingress rules in addition to the deployers', the foundations' groups' and Cloud Billing's, by their unique `title`:
+  Ingress rules in addition to the deployers' (incl. their Workload Identity Federation), the foundations' groups' and Cloud Billing's, by their unique `title`:
     `identities` or `identity_type` (`ANY_IDENTITY`, `ANY_USER_ACCOUNT` or `ANY_SERVICE_ACCOUNT`), the principals allowed;
     `source_access_levels`, the names of `access_levels` or `*` for any source, and `source_resources`, e.g. `projects/<number>`;
     `resources`, the projects in the perimeter, `*` for all;
@@ -218,9 +234,15 @@ variable "ingress_policies" {
   validation {
     condition = (
       length(distinct([for policy in var.ingress_policies : policy.title])) == length(var.ingress_policies) &&
-      !anytrue([for policy in var.ingress_policies : contains(["Deployers", "Foundations' groups", "Cloud Billing budget notifications"], policy.title)])
+      !anytrue([for policy in var.ingress_policies : contains([
+        "Deployers",
+        "Deployers' Workload Identity Federation token exchange",
+        "Deployers' Workload Identity Federation impersonation",
+        "Foundations' groups",
+        "Cloud Billing budget notifications",
+      ], policy.title)])
     )
-    error_message = "The ingress rules' titles must be unique, and differ from the deployers', the foundations' groups' and Cloud Billing's rules."
+    error_message = "The ingress rules' titles must be unique, and differ from the deployers' (incl. their Workload Identity Federation), the foundations' groups' and Cloud Billing's rules."
   }
 }
 

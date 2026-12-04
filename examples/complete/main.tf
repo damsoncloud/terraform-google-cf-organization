@@ -76,5 +76,7 @@ module "vpc_service_controls" {
     [module.bootstrap.tf_bootstrap_email, module.bootstrap.tf_plan_email],
     values(module.bootstrap.tf_environment_emails),
   )
-  groups = module.organization.perimeter_groups
+  # Null without cf-bootstrap's GitHub integration
+  deployers_workload_identity_providers = compact([module.bootstrap.github_workload_identity_provider])
+  groups                                = module.organization.perimeter_groups
 }
