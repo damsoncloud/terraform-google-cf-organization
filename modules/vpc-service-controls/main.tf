@@ -71,12 +71,12 @@ resource "google_access_context_manager_service_perimeter" "foundations" {
   perimeter_type            = "PERIMETER_TYPE_REGULAR"
   use_explicit_dry_run_spec = true
 
-  # In dry-run mode, the enforced configuration holds the projects but restricts no service
+  # In dry-run mode, the enforced configuration holds the projects and rules but restricts no service, so that enforcing it only adds the restricted services
   status {
     restricted_services = local.enforced ? local.restricted_services : []
 
     dynamic "egress_policies" {
-      for_each = local.enforced ? var.egress_policies : []
+      for_each = var.egress_policies
 
       content {
         title = egress_policies.value.title
@@ -172,9 +172,9 @@ resource "google_access_context_manager_service_perimeter_dry_run_resource" "pro
   resource       = "projects/${each.value}"
 }
 
-# Rules are added to the enforced configuration only when enforced, and always to the dry-run configuration, which holds the full restrictions
+# Rules are added to both configurations in either mode, so that every rule is in place before the enforced configuration restricts any service
 resource "google_access_context_manager_service_perimeter_ingress_policy" "rules" {
-  for_each = local.enforced ? local.ingress_policies : {}
+  for_each = local.ingress_policies
 
   title     = each.key
   perimeter = google_access_context_manager_service_perimeter.foundations.name
