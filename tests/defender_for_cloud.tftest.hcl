@@ -34,7 +34,7 @@ run "defender_for_cloud" {
       length(output.organization_bindings) == 23 &&
       contains(output.organization_bindings, { role = "roles/reader", member = google_service_account.defender_for_cloud["microsoft-defender-cspm"].member }) &&
       contains(output.organization_bindings, {
-        role   = google_organization_iam_custom_role.defender_for_cloud["microsoft-defender-cspm"].id
+        role   = "organizations/123456789012/roles/${google_organization_iam_custom_role.defender_for_cloud["microsoft-defender-cspm"].role_id}"
         member = google_service_account.defender_for_cloud["microsoft-defender-cspm"].member
       }) &&
       contains(output.organization_bindings, {

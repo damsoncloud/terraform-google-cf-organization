@@ -251,6 +251,11 @@ locals {
   disk_decryption_member    = "serviceAccount:service-220551266886@compute-system.iam.gserviceaccount.com"
 }
 
+locals {
+  custom_role_ids            = { for name, role in google_organization_iam_custom_role.defender_for_cloud : name => "organizations/${role.org_id}/roles/${role.role_id}" }
+  agentless_scanning_role_id = "organizations/${google_organization_iam_custom_role.agentless_scanning.org_id}/roles/${google_organization_iam_custom_role.agentless_scanning.role_id}"
+}
+
 resource "google_organization_iam_custom_role" "defender_for_cloud" {
   for_each = { for name, account in local.service_accounts : name => account.custom_role if try(account.custom_role, null) != null }
 

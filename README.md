@@ -18,8 +18,11 @@ Submodules, applied in the same Terraform state:
 * `modules/vpc-service-controls` - the access policy and the VPC Service Controls perimeter, with dry-run and enforced modes.
 
 > [!WARNING]
-> The organisation and folder IAM policies are authoritative: every binding not declared through the inputs is removed, including the existing ones and those of
-> Google-managed service agents granted at the organisation level. Add the bindings to keep to `additional_organization_bindings` and `additional_folder_bindings`.
+> The organisation and folder IAM policies are authoritative: every binding not declared through the inputs is removed, including the existing ones and those of Google-managed
+> service agents granted at the organisation level. Add the bindings to keep to `additional_organization_bindings` and `additional_folder_bindings`.
+>
+> The plan shows the members of every binding, so that the bindings it removes can be reviewed, except the service accounts which the same apply creates: they are known only then,
+> and no existing binding can hold them.
 
 ## Usage
 

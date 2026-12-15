@@ -1,12 +1,12 @@
 output "organization_bindings" {
   description = "The organisation roles of the service accounts and of Microsoft's agentless scanning identities, for the authoritative organisation IAM policy."
   value = concat(
-    [for name, role in google_organization_iam_custom_role.defender_for_cloud : { role = role.id, member = google_service_account.defender_for_cloud[name].member }],
+    [for name, role in google_organization_iam_custom_role.defender_for_cloud : { role = local.custom_role_ids[name], member = google_service_account.defender_for_cloud[name].member }],
     flatten([for name, account in local.service_accounts : [
       for role in account.org_level_roles_membership : { role = role, member = google_service_account.defender_for_cloud[name].member }
     ]]),
     [
-      { role = google_organization_iam_custom_role.agentless_scanning.id, member = local.agentless_scanning_member },
+      { role = local.agentless_scanning_role_id, member = local.agentless_scanning_member },
       { role = "roles/cloudkms.cryptoKeyEncrypterDecrypter", member = local.disk_decryption_member },
     ],
   )
