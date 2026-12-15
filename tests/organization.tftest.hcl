@@ -334,6 +334,29 @@ run "organization_iam" {
   }
 }
 
+run "organization_iam_known_at_plan" {
+  command = plan
+
+  variables {
+    defender_for_cloud               = true
+    additional_organization_bindings = { "roles/orgpolicy.policyAdmin" = ["group:policy-admins@example.com"] }
+  }
+
+  assert {
+    condition = (
+      contains(
+        [for binding in data.google_iam_policy.organization.binding : binding.members if binding.role == "roles/orgpolicy.policyAdmin" && binding.members != null],
+        toset(["group:policy-admins@example.com"])
+      ) &&
+      contains(
+        [for binding in data.google_iam_policy.organization.binding : binding.role],
+        "organizations/123456789012/roles/MicrosoftDefenderForCloudAgentlessScanningCustomRole"
+      )
+    )
+    error_message = "The bindings of members known at plan time, also of a role shared with created members, and the custom roles must be known in the plan."
+  }
+}
+
 run "audit_logs" {
   command = plan
 

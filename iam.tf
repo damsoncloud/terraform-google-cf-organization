@@ -3,8 +3,12 @@ locals {
     flatten([for group, roles in var.organization_group_roles : [for role in roles : { role = role, member = "group:${group}@${var.domain}" }]]),
     [for role in var.tf_bootstrap_organization_roles : { role = role, member = "serviceAccount:${var.tf_bootstrap_email}" }],
     [for role in var.tf_plan_organization_roles : { role = role, member = "serviceAccount:${var.tf_plan_email}" }],
-    [{ role = local.billing_disabler_organization_role, member = google_service_account.billing_disabler.member }],
     flatten([for role, members in var.additional_organization_bindings : [for member in members : { role = role, member = member }]]),
+  )
+
+  # The bindings of the service accounts which the apply creates, with the other bindings of the same submodules, e.g. of Microsoft's identities to its custom roles
+  created_organization_members = concat(
+    [{ role = local.billing_disabler_organization_role, member = google_service_account.billing_disabler.member }],
     flatten(module.defender_for_cloud[*].organization_bindings),
   )
 
@@ -50,6 +54,16 @@ data "google_iam_policy" "organization" {
 
   dynamic "binding" {
     for_each = { for member in local.organization_members : member.role => member.member... }
+
+    content {
+      role    = binding.key
+      members = sort(distinct(binding.value))
+    }
+  }
+
+  # Apart, so that the members known at plan time stay known in a role shared with the members known only at apply; the provider merges the bindings of the same role
+  dynamic "binding" {
+    for_each = { for member in local.created_organization_members : member.role => member.member... }
 
     content {
       role    = binding.key
